@@ -119,6 +119,7 @@ function renderPoints() {
       quote.append(show);
       card.append(quote);
     }
+    if (point.excluded) card.append(el("p", { className: "note" }, "Not included in the work"));
     if (point.byUser) card.append(el("p", { className: "note" }, "Edited by you"));
     if (point.status !== "Confirmed") card.append(el("p", { className: "note" }, "Ask: " + point.question));
     $("points").append(card);
@@ -133,12 +134,12 @@ function buildBrief() {
   for (const title of titles) {
     const group = state.points.filter((p) => p.title === title);
     lines.push(title + ":");
-    group.filter(isDone).forEach((p) => lines.push("- " + p.value));
+    group.filter(isDone).forEach((p) => lines.push((p.excluded ? "- Not included: " : "- ") + p.value));
     if (group.some((p) => !isDone(p))) lines.push("- To be confirmed");
     lines.push("");
   }
   lines.push("DELIVERABLES CHECKLIST");
-  const work = state.points.filter((p) => ["deliverable", "feature"].includes(p.topic) && isDone(p));
+  const work = state.points.filter((p) => ["deliverable", "feature"].includes(p.topic) && isDone(p) && !p.excluded);
   work.forEach((p) => lines.push("[ ] " + p.value));
   if (!work.length) lines.push("[ ] To be confirmed");
   return lines.join("\n");

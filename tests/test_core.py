@@ -54,6 +54,11 @@ class CoreTests(unittest.TestCase):
             point = _core.read_points(data)[0]
             self.assertEqual((point["topic"], point["status"], point["quote"]), ("budget", "Confirmed", "Rs 500"), raw)
 
+    def test_ruled_out_feature_is_marked_excluded(self):
+        p = _core.make_point("feature", "Confirmed", "online payment", "Online payment is not needed.")
+        self.assertTrue(p["excluded"])
+        self.assertFalse(_core.make_point("feature", "Confirmed", "gallery", "a gallery")["excluded"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -74,6 +74,11 @@ def find_quote(quote, source):
     return source[match.start():match.end()] if match else None
 
 
+# Wording that rules something out, so it must never be listed as work to build.
+EXCLUDED = (r"\b(?:not (?:needed|required|necessary|wanted|included)|no need|"
+            r"(?:don't|do not) (?:need|want|include|add))\b|^no\s")
+
+
 def make_point(topic, status, value="", quote="", question="", source="request"):
     topic = topic if topic in TOPICS else "constraint"
     status = status if status in STATUSES else "Unclear"
@@ -82,6 +87,8 @@ def make_point(topic, status, value="", quote="", question="", source="request")
         "value": str(value or "")[:300], "quote": str(quote or "")[:300],
         "question": "" if status == "Confirmed" else str(question or TOPICS[topic][1])[:300],
         "source": source,
+        "excluded": topic in ("deliverable", "feature") and any(
+            re.search(EXCLUDED, _plain(str(t or "")).strip()) for t in (value, quote)),
     }
 
 
