@@ -1,6 +1,9 @@
+import io
 import os
 import sys
 import unittest
+import urllib.error
+from unittest import mock
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
 os.environ.pop("GEMINI_API_KEY", None)
@@ -36,6 +39,12 @@ class CoreTests(unittest.TestCase):
         r = _core.review("Build a website quickly", "Please finish it by 15 January 2027")
         self.assertIn("deadline", topics(r, "Confirmed"))
         self.assertNotIn("deadline", topics(r, "Unclear"))
+
+    def test_busy_model_falls_back_to_next(self):
+        busy = urllib.error.HTTPError("u", 503, "busy", None, None)
+        with mock.patch("urllib.request.urlopen", side_effect=[busy, io.BytesIO(b'{"ok": 1}')]) as call:
+            self.assertEqual(_core.call_models(["a", "b"], b"{}", "k"), {"ok": 1})
+        self.assertEqual(call.call_count, 2)
 
 
 if __name__ == "__main__":

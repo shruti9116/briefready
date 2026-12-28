@@ -170,23 +170,35 @@ question: for Unclear and Missing, one specific question for the client. Empty f
 One point per distinct requirement."""
 
 
+def call_models(models, payload, key):
+    """Try each model in turn when one is busy or unavailable."""
+    for position, model in enumerate(models):
+        request = urllib.request.Request(
+            f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
+            data=payload, headers={"Content-Type": "application/json", "x-goog-api-key": key},
+        )
+        try:
+            with urllib.request.urlopen(request, timeout=20) as response:
+                return json.load(response)
+        except (urllib.error.URLError, TimeoutError) as error:
+            code = getattr(error, "code", None)
+            print("Model failed:", model, code or type(error).__name__)
+            # A bad key or bad request will fail on every model, so stop at once.
+            if code in (400, 401, 403) or position == len(models) - 1:
+                raise
+
+
 def ask_gemini(body_text):
     key = os.environ.get("GEMINI_API_KEY")
     if not key:
         raise RuntimeError("no key")
-    model = os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite")
+    models = [os.environ.get("GEMINI_MODEL", "gemini-3.5-flash-lite"), "gemini-3.1-flash-lite", "gemini-3.8-flash"]
     payload = {
         "systemInstruction": {"parts": [{"text": PROMPT}]},
         "contents": [{"role": "user", "parts": [{"text": body_text}]}],
         "generationConfig": {"responseMimeType": "application/json"},
     }
-    request = urllib.request.Request(
-        f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent",
-        data=json.dumps(payload).encode(),
-        headers={"Content-Type": "application/json", "x-goog-api-key": key},
-    )
-    with urllib.request.urlopen(request, timeout=25) as response:
-        data = json.load(response)
+    data = call_models(list(dict.fromkeys(models)), json.dumps(payload).encode(), key)
     raw = data["candidates"][0]["content"]["parts"][0]["text"]
     items = json.loads(raw)["points"]
     points = [make_point(i.get("topic"), i.get("status"), i.get("value"), i.get("quote"), i.get("question"))
