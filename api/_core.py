@@ -174,7 +174,7 @@ status: Confirmed (explicitly stated), Unclear (mentioned but vague or tentative
 quote: for Confirmed and Unclear, copy an exact phrase from the text. Empty for Missing.
 value: a short statement using only what the quote says.
 question: for Unclear and Missing, one specific question for the client. Empty for Confirmed.
-One point per distinct requirement."""
+One point per distinct requirement: list every page and feature as its own point."""
 
 
 def call_models(models, payload, key):
@@ -233,6 +233,15 @@ def read_points(data):
     return points
 
 
+def add_vague_flags(points, request_text):
+    """Vague words are flagged by rule too, in case the AI passes over them."""
+    covered = {p["topic"] for p in points if p["status"] != "Missing"}
+    extra = [p for p in rule_review(request_text)
+             if p["status"] == "Unclear" and _plain(p["quote"]) in VAGUE and p["topic"] not in covered]
+    flagged = {p["topic"] for p in extra}
+    return [p for p in points if p["topic"] not in flagged] + extra
+
+
 def review(request_text, reply_text=""):
     """Review a request, optionally together with the client's later reply."""
     sources = [("request", request_text)]
@@ -243,6 +252,7 @@ def review(request_text, reply_text=""):
     try:
         points = [verify(p, sources) for p in ask_gemini(body)]
         mode, reason = "ai", ""
+        points = add_vague_flags(points, request_text)
     except Exception as error:  # any AI failure falls back to the rules
         # Only a short code is shown to users. It never contains the key or the pasted text.
         if isinstance(error, urllib.error.HTTPError):

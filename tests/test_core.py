@@ -59,6 +59,11 @@ class CoreTests(unittest.TestCase):
         self.assertTrue(p["excluded"])
         self.assertFalse(_core.make_point("feature", "Confirmed", "gallery", "a gallery")["excluded"])
 
+    def test_vague_word_is_flagged_even_if_ai_misses_it(self):
+        ai = [_core.make_point("deliverable", "Confirmed", "website", "website")]
+        points = _core.add_vague_flags(ai, "I need a simple website")
+        self.assertIn(("style", "Unclear", "simple"), [(p["topic"], p["status"], p["quote"]) for p in points])
+
 
 if __name__ == "__main__":
     unittest.main()
