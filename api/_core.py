@@ -2,6 +2,7 @@
 import json
 import os
 import re
+import urllib.error
 import urllib.request
 
 MAX_CHARS = 5000
@@ -184,7 +185,7 @@ def ask_gemini(body_text):
         data=json.dumps(payload).encode(),
         headers={"Content-Type": "application/json", "x-goog-api-key": key},
     )
-    with urllib.request.urlopen(request, timeout=8) as response:
+    with urllib.request.urlopen(request, timeout=25) as response:
         data = json.load(response)
     raw = data["candidates"][0]["content"]["parts"][0]["text"]
     items = json.loads(raw)["points"]
@@ -204,9 +205,16 @@ def review(request_text, reply_text=""):
         body += f"\n<reply>\n{reply_text}\n</reply>\nWhere the reply answers or changes a point, quote the reply."
     try:
         points = [verify(p, sources) for p in ask_gemini(body)]
-        mode = "ai"
+        mode, reason = "ai", ""
     except Exception as error:  # any AI failure falls back to the rules
-        print("AI unavailable:", type(error).__name__)
+        # Only a short code is shown to users. It never contains the key or the pasted text.
+        if isinstance(error, urllib.error.HTTPError):
+            reason = f"Gemini error {error.code}"
+        elif str(error) == "no key":
+            reason = "no API key found"
+        else:
+            reason = type(error).__name__
+        print("AI unavailable:", reason)
         mode = "rules"
         points = rule_review(request_text)
         if reply_text:
@@ -214,4 +222,4 @@ def review(request_text, reply_text=""):
             answered = {p["topic"] for p in answers if p["status"] == "Confirmed"}
             points = [p for p in points if not (p["topic"] in answered and p["status"] == "Unclear")]
             points += answers
-    return {"points": finalise(points), "mode": mode, "blockerTopics": list(BLOCKERS)}
+    return {"points": finalise(points), "mode": mode, "reason": reason, "blockerTopics": list(BLOCKERS)}

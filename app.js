@@ -32,9 +32,9 @@ async function busy(button, message, task) {
   button.disabled = false;
 }
 
-function modeText(mode) {
+function modeText(mode, reason) {
   return mode === "ai" ? "Reviewed with AI. Quotes were checked against your text."
-    : "AI is unavailable, so a basic rule-based review was used. It can miss details, so check carefully.";
+    : `AI is unavailable (${reason}), so a basic rule-based review was used. It can miss details, so check carefully.`;
 }
 
 $("review").onclick = () => busy($("review"), "Reviewing…", async () => {
@@ -42,7 +42,7 @@ $("review").onclick = () => busy($("review"), "Reviewing…", async () => {
   if (!request) throw new Error("Paste a project request first.");
   const data = await callReview(request, "");
   state = { request, replies: [], ...data, briefEdited: false, changes: [] };
-  $("status").textContent = modeText(data.mode);
+  $("status").textContent = modeText(data.mode, data.reason);
   render();
 });
 
@@ -55,7 +55,7 @@ $("merge").onclick = () => busy($("merge"), "Merging the reply…", async () => 
   state.replies.push(reply);
   state.mode = data.mode;
   $("reply").value = "";
-  $("status").textContent = modeText(data.mode) + (state.briefEdited ? " Your edited brief was kept. Select “Rebuild from points” to update it." : "");
+  $("status").textContent = modeText(data.mode, data.reason) + (state.briefEdited ? " Your edited brief was kept. Select “Rebuild from points” to update it." : "");
   render();
 });
 
