@@ -46,6 +46,14 @@ class CoreTests(unittest.TestCase):
             self.assertEqual(_core.call_models(["a", "b"], b"{}", "k"), {"ok": 1})
         self.assertEqual(call.call_count, 2)
 
+    def test_reads_different_reply_shapes(self):
+        item = '{"topic":["Budget"],"status":"confirmed","quote":"Rs 500","value":null}'
+        for raw in ('[%s]' % item, '{"points":[%s]}' % item, '[{"points":[%s]}]' % item,
+                    '```json\n[%s]\n```' % item, item):
+            data = {"candidates": [{"content": {"parts": [{"text": raw}]}}]}
+            point = _core.read_points(data)[0]
+            self.assertEqual((point["topic"], point["status"], point["quote"]), ("budget", "Confirmed", "Rs 500"), raw)
+
 
 if __name__ == "__main__":
     unittest.main()

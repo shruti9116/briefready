@@ -199,10 +199,28 @@ def ask_gemini(body_text):
         "generationConfig": {"responseMimeType": "application/json"},
     }
     data = call_models(list(dict.fromkeys(models)), json.dumps(payload).encode(), key)
-    raw = data["candidates"][0]["content"]["parts"][0]["text"]
-    items = json.loads(raw)["points"]
-    points = [make_point(i.get("topic"), i.get("status"), i.get("value"), i.get("quote"), i.get("question"))
-              for i in items[:40] if isinstance(i, dict)]
+    return read_points(data)
+
+
+def read_points(data):
+    """Turn Gemini's reply into points, accepting the JSON shapes models actually send."""
+    parts = data["candidates"][0]["content"]["parts"]
+    raw = "".join(str(p.get("text", "")) for p in parts if not p.get("thought")).strip()
+    raw = re.sub(r"^```(?:json)?\s*|\s*```$", "", raw)
+    parsed = json.loads(raw)
+    items = []
+    for block in parsed if isinstance(parsed, list) else [parsed]:
+        if isinstance(block, dict):
+            items += block["points"] if isinstance(block.get("points"), list) else [block]
+
+    def text(value):
+        if isinstance(value, list):
+            value = value[0] if value else ""
+        return "" if value is None else str(value).strip()
+
+    points = [make_point(text(i.get("topic")).lower(), text(i.get("status")).capitalize(),
+                         text(i.get("value")), text(i.get("quote")), text(i.get("question")))
+              for i in items[:40] if isinstance(i, dict) and i.get("topic")]
     if not points:
         raise ValueError("empty answer")
     return points
