@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BriefReady</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>BriefReady</h1>
+  <p>Turn a vague project request into a brief you can agree on. Nothing is assumed for you.</p>
+</header>
+<main>
+  <section class="card">
+    <label for="request">1. Paste the client's request</label>
+    <textarea id="request" rows="6" maxlength="5000" placeholder="Build a modern website quickly"></textarea>
+    <div class="row">
+      <button id="review">Review request</button>
+      <button id="example" class="ghost">Try an example</button>
+      <button id="clear" class="ghost">Start over</button>
+    </div>
+    <p class="note">The text may be sent to Google's Gemini API. Remove names, phone numbers and other personal details first.</p>
+    <p id="status" role="status"></p>
+  </section>
+
+  <div id="results" hidden>
+    <section class="card" id="ready"></section>
+    <div class="two">
+      <section class="card">
+        <h2>Original wording</h2>
+        <p class="note">Select “Show source” on a point to highlight it.</p>
+        <div id="original"></div>
+      </section>
+      <section class="card">
+        <h2>2. Check each point</h2>
+        <div id="points"></div>
+      </section>
+    </div>
+    <section class="card">
+      <h2>3. Questions for the client</h2>
+      <textarea id="questions" rows="8" aria-label="Questions for the client"></textarea>
+      <div class="row"><button data-copy="questions">Copy questions</button></div>
+      <label for="reply">Client replied? Paste the answer to update the brief</label>
+      <textarea id="reply" rows="4" maxlength="5000"></textarea>
+      <div class="row"><button id="merge">Merge reply</button></div>
+      <ul id="changes"></ul>
+    </section>
+    <section class="card">
+      <h2>4. Editable brief and checklist</h2>
+      <textarea id="brief" rows="18" aria-label="Project brief and checklist"></textarea>
+      <div class="row">
+        <button data-copy="brief">Copy brief</button>
+        <button id="rebuild" class="ghost">Rebuild from points</button>
+      </div>
+    </section>
+  </div>
+</main>
+<script src="app.js"></script>
+</body>
+</html>

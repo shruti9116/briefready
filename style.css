@@ -1,0 +1,27 @@
+:root { --ink:#17212b; --soft:#566373; --line:#d9dee5; --bg:#f5f6f8; --card:#fff; --brand:#1f4fd8; }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font:16px/1.5 system-ui, sans-serif; }
+header, main { max-width:1080px; margin:0 auto; padding:16px; }
+h1 { margin:8px 0 0; } h2 { font-size:1.1rem; margin:0 0 8px; }
+header p, .note { color:var(--soft); margin:4px 0 8px; }
+.note { font-size:.85rem; }
+.card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; margin-bottom:16px; min-width:0; }
+.two { display:grid; grid-template-columns:2fr 3fr; gap:16px; align-items:start; }
+@media (max-width:760px) { .two { grid-template-columns:1fr; } }
+label { display:block; font-weight:600; margin:8px 0 6px; }
+textarea, input, select { width:100%; font:inherit; color:inherit; background:#fff; border:1px solid #9aa5b4; border-radius:8px; padding:8px; }
+.row { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0; }
+button { font:inherit; font-weight:600; background:var(--brand); color:#fff; border:1px solid var(--brand); border-radius:8px; padding:8px 14px; cursor:pointer; }
+button.ghost { background:#fff; color:var(--brand); }
+button:disabled { opacity:.6; cursor:wait; }
+button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible { outline:3px solid #f2a900; outline-offset:1px; }
+#original, #original div { white-space:pre-wrap; overflow-wrap:anywhere; }
+#original h3 { font-size:.9rem; margin:12px 0 4px; }
+mark { background:#ffe58a; }
+.point { border:1px solid var(--line); border-left:6px solid; border-radius:8px; padding:10px; margin-bottom:10px; }
+.point.Confirmed { border-left-color:#1d7a46; } .point.Unclear { border-left-color:#b26a00; } .point.Missing { border-left-color:#b3261e; }
+.head { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; align-items:center; margin-bottom:6px; }
+.head select { width:auto; }
+.quote { color:var(--soft); font-style:italic; margin:6px 0; overflow-wrap:anywhere; }
+.link { background:none; border:0; color:var(--brand); padding:0; text-decoration:underline; }
+#ready.no { border-color:#b3261e; } #ready.yes { border-color:#1d7a46; }

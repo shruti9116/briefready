@@ -1,0 +1,42 @@
+import os
+import sys
+import unittest
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "api"))
+os.environ.pop("GEMINI_API_KEY", None)
+import _core  # noqa: E402
+
+
+def topics(result, status):
+    return {p["topic"] for p in result["points"] if p["status"] == status}
+
+
+class CoreTests(unittest.TestCase):
+    def test_vague_request(self):
+        r = _core.review("Build a modern website quickly")
+        self.assertIn("deliverable", topics(r, "Confirmed"))
+        self.assertTrue({"style", "deadline"} <= topics(r, "Unclear"))
+        self.assertTrue({"feature", "content", "budget"} <= topics(r, "Missing"))
+
+    def test_invented_quote_is_rejected(self):
+        p = _core.make_point("budget", "Confirmed", "₹5000", "₹5000")
+        _core.verify(p, [("request", "Build a website")])
+        self.assertEqual((p["status"], p["quote"], p["value"]), ("Missing", "", ""))
+
+    def test_quote_must_be_whole_words(self):
+        self.assertIsNone(_core.find_quote("app", "I am happy"))
+        self.assertEqual(_core.find_quote("contact  FORM", "Add a contact form."), "contact form")
+
+    def test_negation_and_maybe(self):
+        r = _core.review("Website with no login, maybe payment")
+        self.assertIn("constraint", topics(r, "Confirmed"))
+        self.assertIn("feature", topics(r, "Unclear"))
+
+    def test_reply_settles_deadline(self):
+        r = _core.review("Build a website quickly", "Please finish it by 15 January 2027")
+        self.assertIn("deadline", topics(r, "Confirmed"))
+        self.assertNotIn("deadline", topics(r, "Unclear"))
+
+
+if __name__ == "__main__":
+    unittest.main()
