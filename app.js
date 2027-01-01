@@ -14,22 +14,30 @@ function save() {
 }
 
 async function callReview(request, reply) {
-  const response = await fetch("api/review", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ request, reply }),
-  });
+  let response;
+  try {
+    response = await fetch("api/review", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ request, reply }),
+      signal: AbortSignal.timeout(75000),
+    });
+  } catch (error) {
+    throw new Error("Could not reach the server. Check your connection and try again. Your text is kept.");
+  }
   const data = await response.json().catch(() => ({}));
   if (!response.ok || !data.points) throw new Error(data.error || "The review failed. Your text is kept, so try again.");
   return data;
 }
 
-async function busy(button, message, task) {
-  button.disabled = true;
+const ACTIONS = ["review", "merge", "retry", "clear", "example"];
+
+async function busy(message, task) {
+  ACTIONS.forEach((id) => ($(id).disabled = true));
   $("status").textContent = message;
   try { await task(); }
   catch (error) { $("status").textContent = error.message; }
-  button.disabled = false;
+  ACTIONS.forEach((id) => ($(id).disabled = false));
 }
 
 function modeText(mode, reason) {
@@ -37,19 +45,31 @@ function modeText(mode, reason) {
     : `AI is unavailable (${reason}), so a basic rule-based review was used. It can miss details, so check carefully.`;
 }
 
-$("review").onclick = () => busy($("review"), "Reviewing…", async () => {
+async function reviewRequest() {
   const request = $("request").value.trim();
   if (!request) throw new Error("Paste a project request first.");
+  if (!/\p{L}{2,}.*\s.*\p{L}{2,}/su.test(request)) throw new Error("Write at least a short sentence, for example: I need a website for my shop.");
+  const edited = state && (state.briefEdited || state.points.some((p) => p.byUser) || state.replies.length);
+  if (edited && !confirm("Review again? Your edits and merged replies will be replaced.")) {
+    $("status").textContent = "Kept your current brief.";
+    return;
+  }
   const data = await callReview(request, "");
   state = { request, replies: [], ...data, briefEdited: false, changes: [] };
-  $("status").textContent = modeText(data.mode, data.reason);
+  const found = data.points.some((p) => p.status !== "Missing");
+  $("status").textContent = modeText(data.mode, data.reason) + (found ? "" : " No project details were found. Check that you pasted a project request.");
   render();
-});
+}
 
-$("merge").onclick = () => busy($("merge"), "Merging the reply…", async () => {
+$("review").onclick = () => busy("Reviewing… this can take up to a minute.", reviewRequest);
+$("retry").onclick = () => busy("Trying the AI again…", reviewRequest);
+
+$("merge").onclick = () => busy("Merging the reply…", async () => {
   const reply = $("reply").value.trim();
   if (!reply) throw new Error("Paste the client's reply first.");
+  if (state.replies.includes(reply)) throw new Error("This reply has already been merged.");
   const all = [...state.replies, reply].join("\n");
+  if (all.length > 5000) throw new Error("The replies are over 5000 characters in total. Paste only the lines that answer your questions.");
   const data = await callReview(state.request, all);
   mergePoints(data.points);
   state.replies.push(reply);
@@ -162,6 +182,8 @@ function refreshText() {
 
 function render() {
   $("results").hidden = false;
+  $("intro").hidden = true;
+  $("retry").hidden = state.mode === "ai";
   highlight(null);
   renderPoints();
   $("changes").textContent = "";
@@ -191,9 +213,12 @@ $("clear").onclick = () => {
   try { localStorage.removeItem(KEY); } catch (e) { /* storage blocked */ }
   $("request").value = $("reply").value = $("status").textContent = "";
   $("results").hidden = true;
+  $("intro").hidden = false;
+  $("retry").hidden = true;
 };
 
 try {
   state = JSON.parse(localStorage.getItem(KEY));
+  if (state && !(Array.isArray(state.points) && Array.isArray(state.replies))) state = null; // damaged save
   if (state) { $("request").value = state.request; render(); }
 } catch (e) { state = null; }

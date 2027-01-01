@@ -19,9 +19,20 @@
       <button id="review">Review request</button>
       <button id="example" class="ghost">Try an example</button>
       <button id="clear" class="ghost">Start over</button>
+      <button id="retry" class="ghost" hidden>Retry with AI</button>
     </div>
     <p class="note">The text may be sent to Google's Gemini API. Remove names, phone numbers and other personal details first.</p>
     <p id="status" role="status"></p>
+  </section>
+
+  <section class="card" id="intro">
+    <h2>How it works</h2>
+    <ol>
+      <li>Paste what the client sent you, or select “Try an example”.</li>
+      <li>Check what is Confirmed, Unclear or Missing.</li>
+      <li>Send the questions to the client and paste their reply.</li>
+      <li>Edit and copy the brief.</li>
+    </ol>
   </section>
 
   <div id="results" hidden>
